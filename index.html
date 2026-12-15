@@ -1,0 +1,1513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>對稱拼圖 · Symmetrical Puzzle</title>
+<meta name="claude:search" content="A playable Symmetrical Puzzle inspired by the exile match in The Devil's Plan Season 3. Turn and fit flat coloured polygon pieces, without flipping them, into one shape that is mirror-symmetric left to right, then hit the buzzer. Ten stages from easy to devilish, endless random puzzles with shareable codes, a daily puzzle, and a 3-minute-per-round Exile Match survival mode. Dark teal game room, light puzzle tray, hooded host.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Cinzel:wght@600;800&family=Caveat:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@700&text=%EA%B8%B0%EB%B3%B8%20%EA%B7%9C%EC%B9%99%EC%99%84%EC%84%B1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a tense, dimly lit exile room; the host is watching the clock.
+   IDEA: the same underground game room as Wall Go II — chalk formulas on concrete, cold teal light —
+   with a pale puzzle tray under a spotlight where flat coloured pieces wait in a box.
+   COLOUR and TYPE: near-black teal ground, teal glow accent, brass labels, red buzzer; bone-white tray;
+   pieces in charcoal, green, orange, blue, red, purple. Noto Serif TC + Cinzel titles, Caveat chalk, IBM Plex Sans UI.
+   LAYOUT: tray left, control panel right; stacks under 900px. */
+:root{color-scheme:dark;--bg:#080c0e;--panel:#0f171acc;--line:#24363c;--ink:#e8eef0;--mute:#93a7ac;--glow:#6fe7ff;--brass:#d2b67e;--acc:#c8323b;--tray:#ebe4d4}
+*{box-sizing:border-box;min-width:0}
+html{background:radial-gradient(90% 60% at 50% -10%,#16343a 0%,#0b1518 45%,var(--bg) 80%) fixed,var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.chalk{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;font:500 30px "Caveat",cursive;fill:#d6eef2;stroke:#d6eef2;opacity:.08}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(3.5vw,12px)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 22px}
+.kicker{width:100%;font:600 12px/1 "Cinzel",serif;letter-spacing:.32em;text-transform:uppercase;color:var(--glow);opacity:.85;text-shadow:0 0 12px #6fe7ff66}
+h1{margin:0;display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;line-height:1}
+h1 .zh{font:900 clamp(40px,6vw,64px)/1 "Noto Serif TC",serif;background:linear-gradient(180deg,#f6f8f9 0%,#a9b6ba 70%,#6d7a7e 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 0 #000)}
+h1 .en{font:800 clamp(18px,2.4vw,26px)/1 "Cinzel",serif;letter-spacing:.2em;color:var(--brass)}
+.tag{margin:0 0 6px;color:var(--mute);font-style:italic;font-size:15px}
+.topbtns{margin-left:auto;display:flex;gap:8px;align-self:center}
+.game{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);gap:clamp(14px,2.6vw,32px);margin-top:20px;align-items:start}
+@media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
+
+/* tray */
+.boardbox{position:relative;border-radius:20px;padding:clamp(8px,1.6vw,16px);background:linear-gradient(160deg,#18292d,#0a1113 60%);border:1px solid #1b2c31;box-shadow:0 40px 80px -30px #000,0 0 60px -20px #6fe7ff33,inset 0 1px 0 #ffffff10}
+.boardbox::before{content:"";position:absolute;inset:clamp(4px,.8vw,8px);border-radius:16px;border:1px solid #d2b67e33;pointer-events:none}
+#board{width:100%;height:auto;display:block;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:12px;box-shadow:inset 0 0 0 1px #0006}
+.boardbox.shake{animation:shake .42s}
+@keyframes shake{20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.pc{cursor:grab;outline:none}
+.pc.drag{cursor:grabbing}
+.pc .body{stroke-width:2;stroke-linejoin:round;transition:stroke .15s}
+.pc .edge{fill:none;stroke:#ffffff60;stroke-width:2.2;stroke-linejoin:round;pointer-events:none}
+.pc.sel .body,.pc:focus-visible .body{stroke:#0b6f80;stroke-width:3.5}
+.pc.clash .body{stroke:#d3261e;stroke-width:3.5;stroke-dasharray:7 5}
+#ghost{fill:#0b6f8018;stroke:#0b6f80;stroke-width:2;stroke-dasharray:6 5;pointer-events:none}
+#handle{cursor:pointer}
+#handle circle{fill:#0d1f24;stroke:#6fe7ff;stroke-width:2}
+#handle path{fill:none;stroke:#6fe7ff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#handle:hover circle{fill:#163940}
+.sil{fill:#3b2f1a14;stroke:#5c4a2a;stroke-width:2;stroke-dasharray:3 6;stroke-linecap:round}
+.lens-ghost{fill:none;stroke:#0b6f80;stroke-width:2.5;stroke-dasharray:10 6;opacity:.9}
+.lens-bad{fill:#d3261e38;stroke:#d3261e;stroke-width:1.5;stroke-dasharray:3 3}
+.lens-axis{stroke:#0b6f80;stroke-width:2;stroke-dasharray:4 6}
+.win-axis{stroke:#6fe7ff;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 6px #6fe7ff)}
+.win-line{fill:none;stroke:#fff;stroke-width:3.5;stroke-linejoin:round;opacity:0}
+.stamp{position:absolute;left:50%;top:9%;transform:translate(-50%,-10px) rotate(-4deg);font:800 clamp(18px,3.4vw,34px)/1 "Cinzel",serif;letter-spacing:.18em;padding:10px 22px;border:3px solid currentColor;border-radius:8px;color:#0b6f80;background:#ebe4d4e6;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;white-space:nowrap}
+.stamp.on{opacity:1;transform:translate(-50%,0) rotate(-4deg)}
+.stamp.red{color:#b3221b}
+.coach{position:absolute;left:50%;bottom:clamp(14px,3%,26px);transform:translateX(-50%);max-width:88%;padding:9px 16px;border-radius:999px;background:#0d1a1dee;border:1px solid #2f5a63;color:#e8f7fa;font-size:15px;box-shadow:0 0 24px -6px #6fe7ff88;pointer-events:none;text-align:center;transition:opacity .25s}
+.coach:empty{opacity:0}
+.coach b{color:var(--glow)}
+.tray-label{position:absolute;right:clamp(16px,2.4vw,26px);top:clamp(12px,1.8vw,20px);font:600 11px/1 "Cinzel",serif;letter-spacing:.24em;color:#7d6f55;pointer-events:none}
+
+/* panel */
+.panel{background:var(--panel);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 30px 60px -30px #000,0 0 0 1px #6fe7ff0d,inset 0 1px 0 #6fe7ff1f}
+@media(max-width:900px){
+  .panel{display:flex;flex-direction:column}
+  .panel>.head{order:1;margin-top:0}.panel>.msg{order:2}.panel>.buzzrow{order:3}.panel>.result{order:4}
+  .panel>.host{order:5;margin:16px 0 12px}.panel>.tabs{order:6}.panel>.sec{order:7}
+  .buzz{width:88px;height:88px}.buzz span{inset:9px;font-size:13px}
+  .wrap{padding-top:12px}.game{margin-top:12px}
+  .tag{display:none}.kicker{font-size:10px;letter-spacing:.22em}.topbtns .iconbtn{min-height:36px}
+}
+@media(pointer:coarse){.kb{display:none!important}}
+.host{display:grid;grid-template-columns:58px 1fr;gap:12px;align-items:center;padding:9px 12px;margin:-2px -2px 12px;border-radius:14px;background:linear-gradient(90deg,#0b2329,#0c1417 70%);border:1px solid #1e3c43}
+.mask{width:58px;height:58px;display:block}
+.mask .face{animation:flicker 5s infinite}
+@keyframes flicker{0%,92%,100%{opacity:1}93%{opacity:.55}95%{opacity:1}97%{opacity:.7}}
+.hname{font:600 11px/1 "Cinzel",serif;letter-spacing:.28em;color:var(--glow);text-shadow:0 0 10px #6fe7ff88}
+.hsay{margin-top:6px;font-size:15px;line-height:1.4;font-style:italic;color:#d8e6e9;min-height:42px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:#ffffff08;border:1px solid var(--line)}
+.tab{min-height:40px;border:0;border-radius:9px;background:transparent;font-weight:600;font-size:14px;color:var(--mute)}
+.tab[aria-selected=true]{background:linear-gradient(180deg,#1b3f46,#122a30);color:#fff;box-shadow:inset 0 0 0 1px #2f5a63,0 0 14px -6px #6fe7ff}
+.tab:focus-visible,.btn:focus-visible,select:focus-visible,input:focus-visible,.buzz:focus-visible{outline:2px solid var(--glow);outline-offset:2px}
+.head{display:flex;align-items:flex-start;gap:12px;margin-top:14px}
+.title{font-size:20px;font-weight:600;line-height:1.25}
+.sub{color:var(--mute);font-size:14px;margin-top:3px}
+.clock{margin-left:auto;text-align:right}
+.clock .t{font:600 30px/1 "IBM Plex Sans",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.clock .t.low{color:#ff8a80;animation:pulse 1s ease-in-out infinite}
+.clock small{display:block;font-size:12px;color:var(--mute);margin-top:3px}
+@keyframes pulse{50%{opacity:.45}}
+.msg{min-height:24px;margin-top:10px;font-weight:600;font-size:15px}
+.msg.bad{color:#ff9a90}.msg.good{color:var(--glow)}
+.buzzrow{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:8px}
+.buzz{width:104px;height:104px;border-radius:50%;border:0;padding:0;position:relative;background:radial-gradient(circle at 50% 50%,#2a3135 0 60%,#14191b 61% 100%);box-shadow:0 10px 24px -8px #000,inset 0 1px 0 #ffffff22}
+.buzz span{position:absolute;inset:11px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 "Cinzel",serif;letter-spacing:.14em;color:#fff;background:radial-gradient(circle at 38% 30%,#ff8a7f 0%,#e2303a 38%,#8e141c 100%);box-shadow:0 7px 0 #5c0b10,0 0 26px -4px #ff3b45aa,inset 0 -6px 12px #0005;transition:transform .08s,box-shadow .08s}
+.buzz:hover span{box-shadow:0 7px 0 #5c0b10,0 0 34px 0 #ff3b45cc,inset 0 -6px 12px #0005}
+.buzz:active span,.buzz.down span{transform:translateY(6px);box-shadow:0 1px 0 #5c0b10,0 0 22px -4px #ff3b45aa,inset 0 -6px 12px #0005}
+.buzz[disabled]{opacity:.45;cursor:default}
+.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#ffffff08;transition:background .15s,border-color .15s,box-shadow .15s;font-size:14px;line-height:1.2}
+.btn:hover{background:#6fe7ff12;border-color:#2f5a63;box-shadow:0 0 16px -6px #6fe7ff88}
+.btn.pri{background:linear-gradient(180deg,#d63c45,#9e2129);border-color:#e2525b;color:#fff;font-weight:600}
+.btn.pri:hover{box-shadow:0 0 18px -4px #e2525baa}
+.btn.on{border-color:var(--glow);background:#6fe7ff1c;box-shadow:inset 0 0 0 1px #6fe7ff55}
+.btn[disabled]{opacity:.35;cursor:default;box-shadow:none}
+.btn .k{display:block;font-size:11px;color:var(--mute);margin-top:2px}
+.sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sechead{display:flex;align-items:baseline;justify-content:space-between;font:600 12px/1.2 "Cinzel",serif;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+.sechead span{font:500 13px "IBM Plex Sans",sans-serif;letter-spacing:0;text-transform:none;color:var(--mute)}
+.stages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.stg{min-height:58px;border-radius:10px;border:1px solid var(--line);background:#ffffff06;padding:6px 2px;display:grid;place-items:center;gap:2px}
+.stg b{font-size:17px;line-height:1}
+.stg i{font-style:normal;font-size:11px;letter-spacing:1px;color:#5d6d71}
+.stg i .f{color:#f0c96a}
+.stg.cur{border-color:var(--glow);box-shadow:inset 0 0 0 1px #6fe7ff66,0 0 16px -6px #6fe7ff}
+.stg:hover{background:#6fe7ff10}
+.tier{font-size:13px;color:var(--mute);margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+select,input[type=text]{font:inherit;font-size:15px;color:var(--ink);background:#ffffff08;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:6px 10px}
+input[type=text]{width:120px;text-transform:uppercase;letter-spacing:.08em}
+select option{background:#0f171a}
+.code{font:600 15px/1 "IBM Plex Sans",monospace;letter-spacing:.1em;color:var(--brass)}
+.note{font-size:13px;color:var(--mute);margin-top:8px;line-height:1.45}
+.result{margin-top:14px;padding:14px;border-radius:12px;background:linear-gradient(90deg,#0f2a30,#13191c);border:1px solid #2f5a63;display:none;box-shadow:0 0 30px -10px #6fe7ff66}
+.result.on{display:block;animation:rise .35s ease-out}
+.result.lose{background:linear-gradient(90deg,#2d1214,#15191b);border-color:#6b2a2e;box-shadow:0 0 30px -10px #ff3b4566}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.result h3{margin:0;font:800 18px/1.2 "Cinzel",serif;letter-spacing:.12em}
+.result .stars{font-size:26px;letter-spacing:4px;color:#f0c96a;margin:6px 0 2px}
+.result .stars .e{color:#3a4a4e}
+.result p{margin:4px 0 0;color:#cfe0e3;font-size:14px}
+.iconbtn{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:#ffffff08;font-size:15px;padding:0 12px}
+.iconbtn:hover{border-color:#2f5a63;background:#6fe7ff12}
+
+/* rules card, styled after the show's rule boards */
+.rules{max-width:1240px;margin:0 auto;padding:12px max(3.5vw,12px) 56px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
+@media(max-width:900px){.rules{grid-template-columns:minmax(0,1fr)}}
+.card{position:relative;border-radius:6px;color:#2a2418;background:radial-gradient(120% 90% at 30% 20%,#f3ead8 0%,#e7dcc3 60%,#d8caa9 100%);box-shadow:0 30px 60px -30px #000,inset 0 0 0 2px #5b3d7a,inset 0 0 0 6px #e9dfc9,inset 0 0 0 7px #5b3d7a55;padding:0 0 18px}
+.card h2{margin:0 0 14px;padding:10px 16px;background:linear-gradient(180deg,#6a4a8c,#4c2f6b);color:#fff;text-align:center;font:700 19px/1.2 "Noto Sans KR","IBM Plex Sans",sans-serif;letter-spacing:.06em;border-radius:6px 6px 0 0}
+.card h2 small{font:600 12px "Cinzel",serif;letter-spacing:.26em;opacity:.85;margin-left:8px}
+.card ol{list-style:none;margin:0;padding:0 20px;counter-reset:n}
+.card li{counter-increment:n;position:relative;padding-left:36px;margin:0 0 10px;font-size:15.5px;line-height:1.5}
+.card li::before{content:counter(n);position:absolute;left:0;top:1px;width:25px;height:25px;border-radius:50%;background:#4c2f6b;color:#fff;font:700 14px/25px "IBM Plex Sans",sans-serif;text-align:center}
+.card .ex{display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 18px 0;flex-wrap:wrap}
+.card .ex svg{width:min(42%,230px);height:auto}
+.card .ex .arrow{width:46px;height:30px}
+.card .cap{text-align:center;color:#5b3d7a;font-weight:600;font-size:14.5px;margin:6px 20px 0}
+.card .tagex{display:inline-block;width:25px;height:25px;border-radius:50%;background:#4c2f6b;color:#fff;font:700 13px/25px "Noto Sans KR",sans-serif;text-align:center;margin-left:20px}
+.card dl{margin:0;padding:0 20px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:15px}
+.card dt{font-weight:700;color:#4c2f6b}
+.card dd{margin:0}
+.card .src{font-size:13px;color:#6b5d44;padding:10px 20px 0;line-height:1.5}
+.card a{color:#4c2f6b}
+dialog{border:0;padding:0;background:transparent;max-width:min(640px,94vw);width:100%}
+dialog::backdrop{background:#030607cc;backdrop-filter:blur(3px)}
+dialog .card{max-height:88vh;overflow:auto}
+dialog .close{display:block;margin:16px auto 0}
+.btn.dark{background:#4c2f6b;border-color:#4c2f6b;color:#fff;font-weight:600;padding:8px 22px}
+.btn.dark:hover{background:#5d3a82;box-shadow:none}
+</style>
+
+<svg class="chalk" viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <text x="40" y="70" stroke="none">f(−x) = f(x)</text>
+  <text x="1060" y="60" stroke="none">σ: (x, y) ↦ (2a − x, y)</text>
+  <text x="60" y="430" stroke="none" transform="rotate(-6 60 430)">R₉₀ ∘ R₉₀ = R₁₈₀</text>
+  <text x="1130" y="400" stroke="none">det σ = −1</text>
+  <text x="30" y="840" stroke="none">tan θ = 1/2</text>
+  <text x="1010" y="850" stroke="none" transform="rotate(4 1010 850)">no flipping  ∴  trust no mirror</text>
+  <text x="560" y="40" stroke="none" font-size="24">L ≅ R ?</text>
+  <g fill="none" stroke-width="2">
+    <path d="M90 170l60-40 60 40-60 80z M150 130v120"/>
+    <path d="M1230 190l70 120h-140z M1230 170v160"/>
+    <circle cx="160" cy="640" r="55"/><path d="M160 575v130"/>
+    <path d="M1180 620h160 M1260 560v140 M1200 600l60-40 60 40"/>
+    <path d="M520 870c40-40 80-40 120 0s80 40 120 0"/>
+  </g>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="kicker">Symmetrical Puzzle · The Devil's Plan 3 · Exile Match</div>
+    <h1><span class="zh">對稱拼圖</span><span class="en">SYMMETRY</span></h1>
+    <p class="tag">Turn every piece. Flip none. Make left answer right.</p>
+    <div class="topbtns">
+      <button class="iconbtn" id="howbtn" aria-haspopup="dialog">How to play</button>
+      <button class="iconbtn" id="mutebtn" aria-pressed="false" title="Sound on/off">🔊</button>
+    </div>
+  </header>
+
+  <div class="game">
+    <div class="boardbox" id="boardbox">
+      <svg id="board" viewBox="0 0 640 440" aria-label="Puzzle tray. Drag pieces to move, tap to turn."></svg>
+      <div class="tray-label" aria-hidden="true">THE BOX</div>
+      <div class="stamp" id="stamp" aria-hidden="true"></div>
+      <div class="coach" id="coach" aria-live="polite"></div>
+    </div>
+
+    <div class="panel">
+      <div class="host">
+        <svg class="mask" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <filter id="hglow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <linearGradient id="hood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6a4e36"/><stop offset="1" stop-color="#231710"/></linearGradient>
+          </defs>
+          <path d="M32 2C15 2 6 17 6 34v28h52V34C58 17 49 2 32 2Z" fill="url(#hood)"/>
+          <path d="M32 6c-6 6-8 14-8 14" fill="none" stroke="#00000055" stroke-width="2"/>
+          <ellipse cx="32" cy="37" rx="17" ry="19" fill="#03070a"/>
+          <g class="face" filter="url(#hglow)">
+            <path d="M18 30l11 4-1.5 4.5L18 35z M46 30l-11 4 1.5 4.5L46 35z" fill="#6fe7ff"/>
+            <path d="M19 44l4.5 4 4-3 3.5 4 3.5-4 4 3 4.5-4" fill="none" stroke="#6fe7ff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+          </g>
+        </svg>
+        <div><div class="hname">THE HOST</div><div class="hsay" id="hsay" aria-live="polite"></div></div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Game mode">
+        <button class="tab" role="tab" id="tab-stage" aria-selected="true">Stages</button>
+        <button class="tab" role="tab" id="tab-random" aria-selected="false">Random</button>
+        <button class="tab" role="tab" id="tab-exile" aria-selected="false">Exile Match</button>
+      </div>
+
+      <div class="head">
+        <div><div class="title" id="title">—</div><div class="sub" id="sub"></div></div>
+        <div class="clock"><div class="t" id="clock">0:00</div><small id="clocksub">elapsed</small></div>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+
+      <div class="buzzrow">
+        <button class="buzz" id="buzz" title="Buzzer (Enter)" aria-label="Buzzer: check my shape"><span>BUZZ</span></button>
+        <div class="tools">
+          <button class="btn" id="rotl" title="Turn selected piece left (Q)">↺ Turn<span class="k kb">Q</span></button>
+          <button class="btn" id="rotr" title="Turn selected piece right (E)">↻ Turn<span class="k kb">E</span></button>
+          <button class="btn" id="undo" title="Undo (Ctrl+Z)">Undo<span class="k kb">Ctrl+Z</span></button>
+          <button class="btn" id="hint" title="Show the target outline, then place pieces for you">Hint<span class="k" id="hintk">−1 ★</span></button>
+          <button class="btn" id="lens" aria-pressed="false" title="Mirror lens: shows what is not yet symmetric">Mirror lens<span class="k" id="lensk">−1 ★</span></button>
+          <button class="btn" id="reset" title="Put every piece back in the box">Reset<span class="k">scatter</span></button>
+        </div>
+      </div>
+
+      <div class="result" id="result" aria-live="polite"></div>
+
+      <div class="sec" id="sec-stage">
+        <div class="sechead">Stages <span id="starsum"></span></div>
+        <div class="stages" id="stages"></div>
+        <div class="tier" id="tierline"></div>
+      </div>
+
+      <div class="sec" id="sec-random" hidden>
+        <div class="sechead">Random puzzle <span>never seen before</span></div>
+        <div class="row">
+          <select id="diff" aria-label="Difficulty">
+            <option value="E">Easy · 3 pieces</option>
+            <option value="N" selected>Normal · 4 pieces</option>
+            <option value="H">Hard · 5 pieces</option>
+            <option value="D">Devil · 6 pieces</option>
+          </select>
+          <button class="btn pri" id="newrand">New puzzle</button>
+          <button class="btn" id="daily">Today's puzzle</button>
+        </div>
+        <div class="row">
+          <span class="note" style="margin:0">Code</span> <span class="code" id="codeout">—</span>
+          <button class="btn" id="copycode" style="min-height:36px;padding:4px 10px">Copy</button>
+        </div>
+        <div class="row">
+          <input type="text" id="codein" placeholder="N-7KQ2X" maxlength="7" aria-label="Puzzle code">
+          <button class="btn" id="loadcode">Load code</button>
+        </div>
+        <div class="note">Every code builds the same puzzle on any device, so you can race a friend on the same pieces.</div>
+      </div>
+
+      <div class="sec" id="sec-exile" hidden>
+        <div class="sechead">Exile Match <span id="exbest"></span></div>
+        <div class="note">Survive as many rounds as you can. Each round you get <b>3 minutes</b>, and the pieces change every round: more of them, stranger angles. A wrong buzz costs 15 seconds. When the clock hits zero, you're out. No hints, no lens.</div>
+        <div class="row"><button class="btn pri" id="exstart">Enter the Exile Match</button><button class="btn" id="exquit" hidden>Give up</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="rules" aria-label="How to play">
+  <div class="card" id="rulecard">
+    <h2>기본 규칙 <small>BASIC RULES</small></h2>
+    <ol>
+      <li>Each round, a box of flat pieces is laid out on the table.</li>
+      <li>Use <b>every</b> piece to build <b>one connected shape</b> whose left and right halves are exact mirror images. You may turn pieces, but never flip them over, and they may not overlap.</li>
+      <li>Think it's symmetric? Hit the <b>buzzer</b>. A wrong buzz costs time.</li>
+      <li>In the Exile Match each round lasts <b>3 minutes</b>, and the shape and number of pieces change every round.</li>
+    </ol>
+    <span class="tagex" aria-hidden="true">예</span>
+    <div class="ex" id="example" aria-label="Example: three scattered pieces become one mirror-symmetric shape"></div>
+    <p class="cap">Turn and fit the pieces on the left into one mirror-symmetric shape.</p>
+  </div>
+  <div class="card">
+    <h2>조작 <small>CONTROLS</small></h2>
+    <dl>
+      <dt>Move</dt><dd>Drag a piece. It snaps to the grid, and a dashed outline shows where it will land.</dd>
+      <dt>Turn</dt><dd>Tap a piece or its ↻ handle to turn it 90°. Right-click, Shift-tap or <b>Q</b> turns it back. The mouse wheel turns it too.</dd>
+      <dt>Keys</dt><dd><b>Tab</b> picks a piece, arrow keys move it, <b>E</b>/<b>R</b> turn, <b>Q</b> turns back, <b>Enter</b> buzzes, <b>Ctrl+Z</b> undoes.</dd>
+      <dt>Stars</dt><dd>Solve without help for ★★★. Each hint or the mirror lens costs one star. A wrong buzz adds 10 seconds.</dd>
+      <dt>Red edge</dt><dd>Pieces outlined in red overlap. Pull them apart.</dd>
+    </dl>
+    <p class="src">Based on the Symmetrical Puzzle exile match from Netflix's <i>The Devil's Plan: Dead Again</i> (Season 3), where players had to combine sets of pieces into a single left-right symmetric shape without flipping any piece. The puzzles here are original and generated on the fly.</p>
+  </div>
+</section>
+
+<dialog id="howto" aria-label="How to play">
+  <div class="card">
+    <h2>기본 규칙 <small>BASIC RULES</small></h2>
+    <ol>
+      <li>Each round, a box of flat pieces is laid out on the table.</li>
+      <li>Use <b>every</b> piece to build <b>one connected shape</b> that is perfectly symmetric left to right. Turn pieces freely, but <b>never flip</b> them. No overlaps.</li>
+      <li>Drag to move. Tap to turn 90°. Then hit the <b>buzzer</b>.</li>
+      <li>Exile Match: <b>3 minutes</b> a round, new pieces every round. How long can you survive?</li>
+    </ol>
+    <span class="tagex" aria-hidden="true">예</span>
+    <div class="ex" id="example2"></div>
+    <p class="cap">Turn and fit the pieces on the left into one mirror-symmetric shape.</p>
+    <button class="btn dark close" id="howclose">Let's play</button>
+  </div>
+</dialog>
+
+<script>
+// ===== ENGINE START =====
+/* Exact puzzle geometry.
+   The plane is cut by every line of slope 0, ∞, ±1, ±2 and ±1/2 that passes through
+   integer lattice points. The faces of that arrangement ("atoms") repeat in every unit
+   cell, and are mapped onto each other by quarter turns about lattice points and by
+   mirrors about vertical lines at x = k/2. Every piece is a union of atoms, so overlap,
+   connectivity and mirror symmetry are checked exactly with set operations. Coordinates
+   of atom vertices are stored in 1/60 units, where they are all integers. */
+const Engine = (() => {
+  const D = 60, OFF = 512, SPAN = 1024;
+  const LINES = [[1,-1,0],[1,1,1],[2,-1,0],[2,-1,1],[2,1,1],[2,1,2],[1,-2,0],[1,-2,-1],[1,2,1],[1,2,2]];
+
+  function buildCell() {
+    let faces = [[[0,0],[1,0],[1,1],[0,1]]];
+    const eps = 1e-9;
+    for (const [a,b,c] of LINES) {
+      const out = [];
+      for (const f of faces) {
+        const s = f.map(p => a*p[0] + b*p[1] - c);
+        if (!(s.some(v => v > eps) && s.some(v => v < -eps))) { out.push(f); continue; }
+        const A = [], B = [];
+        for (let k = 0; k < f.length; k++) {
+          const p = f[k], q = f[(k+1) % f.length], sp = s[k], sq = s[(k+1) % f.length];
+          if (sp >= -eps) A.push(p);
+          if (sp <= eps) B.push(p);
+          if ((sp > eps && sq < -eps) || (sp < -eps && sq > eps)) {
+            const t = sp / (sp - sq), r = [p[0] + (q[0]-p[0])*t, p[1] + (q[1]-p[1])*t];
+            A.push(r); B.push(r);
+          }
+        }
+        out.push(A, B);
+      }
+      faces = out;
+    }
+    return faces.map(f => {
+      let p = f.map(v => [Math.round(v[0]*D), Math.round(v[1]*D)]);
+      p = p.filter((v, k) => { const w = p[(k+1) % p.length]; return v[0] !== w[0] || v[1] !== w[1]; });
+      let ar = 0, cx = 0, cy = 0;
+      for (let k = 0; k < p.length; k++) {
+        const [x1,y1] = p[k], [x2,y2] = p[(k+1) % p.length], cr = x1*y2 - x2*y1;
+        ar += cr; cx += (x1+x2)*cr; cy += (y1+y2)*cr;
+      }
+      cx /= 3*ar; cy /= 3*ar;
+      if (ar < 0) p.reverse();
+      return { p, c: [cx/D, cy/D], area: Math.abs(ar)/2/(D*D) };
+    });
+  }
+
+  const ATOMS = buildCell(), NA = ATOMS.length;
+  const ek = (x1,y1,x2,y2) => (x1 < x2 || (x1 === x2 && y1 < y2)) ? x1+','+y1+','+x2+','+y2 : x2+','+y2+','+x1+','+y1;
+
+  // NB[i][e] = neighbour across edge e of atom i: [dcx, dcy, j]
+  const NB = (() => {
+    const m = new Map();
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) ATOMS.forEach((a, j) => {
+      const n = a.p.length;
+      for (let e = 0; e < n; e++) {
+        const P = a.p[e], Q = a.p[(e+1) % n];
+        const k = ek(P[0]+dx*D, P[1]+dy*D, Q[0]+dx*D, Q[1]+dy*D);
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push([dx, dy, j]);
+      }
+    });
+    return ATOMS.map((a, i) => a.p.map((P, e) => {
+      const Q = a.p[(e+1) % a.p.length];
+      const l = m.get(ek(P[0],P[1],Q[0],Q[1])).filter(t => !(t[0] === 0 && t[1] === 0 && t[2] === i));
+      if (l.length !== 1) throw new Error('arrangement edge mismatch');
+      return l[0];
+    }));
+  })();
+
+  function findAtom(x, y) {
+    for (let j = 0; j < NA; j++) {
+      const c = ATOMS[j].c;
+      if (Math.abs(c[0]-x) < 1e-7 && Math.abs(c[1]-y) < 1e-7) return j;
+    }
+    throw new Error('atom not found');
+  }
+  const ROT = ATOMS.map(a => findAtom(1 - a.c[1], a.c[0]));   // quarter turn clockwise (screen y-down)
+  const MIR = ATOMS.map(a => findAtom(1 - a.c[0], a.c[1]));   // mirror about x = 1/2
+
+  const key = (cx, cy, i) => ((cx + OFF) * SPAN + (cy + OFF)) * NA + i;
+  const unkey = k => { const i = k % NA, t = (k - i) / NA; return [Math.floor(t / SPAN) - OFF, t % SPAN - OFF, i]; };
+  const rot1 = ([cx, cy, i]) => [-cy - 1, cx, ROT[i]];
+  const mirror = ([cx, cy, i], a2) => [a2 - 1 - cx, cy, MIR[i]];   // mirror about x = a2/2
+  function rotT(t, r) { for (let n = 0; n < (r & 3); n++) t = rot1(t); return t; }
+  const rotPt = ([x, y], r) => { for (let n = 0; n < (r & 3); n++) [x, y] = [-y, x]; return [x, y]; };
+
+  function neighbours(k) {
+    const [cx, cy, i] = unkey(k);
+    return NB[i].map(([dx, dy, j]) => key(cx + dx, cy + dy, j));
+  }
+
+  // ---------- point in polygon ----------
+  function inPoly(x, y, loops) {          // loops in lattice units, even-odd rule
+    let ins = false;
+    for (const L of loops) for (let a = 0, b = L.length - 1; a < L.length; b = a++) {
+      const [xa, ya] = L[a], [xb, yb] = L[b];
+      if ((ya > y) !== (yb > y) && x < (xb - xa) * (y - ya) / (yb - ya) + xa) ins = !ins;
+    }
+    return ins;
+  }
+  function atomsInLoops(loops) {           // loops in lattice units
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const L of loops) for (const [x, y] of L) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const out = [];
+    for (let cx = Math.floor(x0); cx < Math.ceil(x1); cx++) for (let cy = Math.floor(y0); cy < Math.ceil(y1); cy++)
+      for (let i = 0; i < NA; i++) if (inPoly(cx + ATOMS[i].c[0], cy + ATOMS[i].c[1], loops)) out.push([cx, cy, i]);
+    return out;
+  }
+
+  // ---------- boundary tracing (1/60 units) ----------
+  function trace(triples) {
+    const set = new Set(triples.map(t => key(...t)));
+    const next = new Map();
+    for (const [cx, cy, i] of triples) {
+      const a = ATOMS[i], n = a.p.length;
+      for (let e = 0; e < n; e++) {
+        const [dx, dy, j] = NB[i][e];
+        if (set.has(key(cx + dx, cy + dy, j))) continue;
+        const P = a.p[e], Q = a.p[(e+1) % n];
+        const ps = (P[0] + cx*D) + ',' + (P[1] + cy*D);
+        if (!next.has(ps)) next.set(ps, []);
+        next.get(ps).push([Q[0] + cx*D, Q[1] + cy*D]);
+      }
+    }
+    const loops = [];
+    for (const [start, list] of next) {
+      while (list.length) {
+        const loop = [start.split(',').map(Number)];
+        let cur = list.pop();
+        for (let guard = 0; guard < 100000; guard++) {
+          const ck = cur[0] + ',' + cur[1];
+          if (ck === start) break;
+          loop.push(cur);
+          cur = next.get(ck).pop();
+        }
+        // drop collinear points
+        let L = loop, changed = true;
+        while (changed && L.length > 3) {
+          changed = false;
+          for (let k = 0; k < L.length; k++) {
+            const A = L[(k + L.length - 1) % L.length], B = L[k], C = L[(k+1) % L.length];
+            if ((B[0]-A[0])*(C[1]-B[1]) - (B[1]-A[1])*(C[0]-B[0]) === 0) { L = L.filter((_, q) => q !== k); changed = true; break; }
+          }
+        }
+        loops.push(L);
+      }
+    }
+    return loops;
+  }
+
+  // ---------- pieces ----------
+  // A piece is defined by atoms in its solved position (shape coordinates).
+  function makePiece(triples, loops) {
+    loops = loops || trace(triples);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, area = 0;
+    for (const L of loops) for (const [x, y] of L) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    for (const t of triples) area += ATOMS[t[2]].area;
+    const px = Math.round((x0 + x1) / 2 / D), py = Math.round((y0 + y1) / 2 / D);
+    return {
+      atoms: triples.map(([cx, cy, i]) => [cx - px, cy - py, i]),
+      loops: loops.map(L => L.map(([x, y]) => [x - px*D, y - py*D])),
+      home: [px, py], area
+    };
+  }
+
+  function placeKeys(piece, r, tx, ty) {
+    return piece.atoms.map(t => { const [cx, cy, i] = rotT(t, r); return key(cx + tx, cy + ty, i); });
+  }
+
+  // bounding box of a piece at rotation r, relative to its pivot, in lattice units
+  function bbox(piece, r) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const L of piece.loops) for (const p of L) {
+      const [x, y] = rotPt(p, r);
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+    }
+    return [x0 / D, y0 / D, x1 / D, y1 / D];
+  }
+
+  // ---------- the referee ----------
+  function judge(keyLists) {
+    const occ = new Map(), clash = [];
+    keyLists.forEach((ks, p) => ks.forEach(k => { if (occ.has(k)) clash.push(k); else occ.set(k, p); }));
+    if (clash.length) return { ok: false, reason: 'overlap', keys: clash };
+    const all = [...occ.keys()];
+    if (!all.length) return { ok: false, reason: 'empty' };
+    const seen = new Set([all[0]]), stack = [all[0]];
+    while (stack.length) for (const n of neighbours(stack.pop())) if (occ.has(n) && !seen.has(n)) { seen.add(n); stack.push(n); }
+    if (seen.size !== occ.size) return { ok: false, reason: 'split' };
+    let mn = Infinity, mx = -Infinity, my0 = Infinity, my1 = -Infinity;
+    for (const k of all) { const [cx, cy] = unkey(k); mn = Math.min(mn, cx); mx = Math.max(mx, cx); my0 = Math.min(my0, cy); my1 = Math.max(my1, cy); }
+    const a = mn + mx + 1, bad = [];
+    for (const k of all) { const [cx, cy, i] = unkey(k); if (!occ.has(key(a - 1 - cx, cy, MIR[i]))) bad.push(k); }
+    if (bad.length) return { ok: false, reason: 'asym', keys: bad, axis: a / 2 };
+    return { ok: true, axis: a / 2, y0: my0, y1: my1 + 1 };
+  }
+
+  // is a single piece symmetric left-right at some quarter turn?
+  function selfSymmetric(piece) {
+    for (const r of [0, 1]) if (judge([placeKeys(piece, r, 0, 0)]).ok) return true;
+    return false;
+  }
+
+  // area of a piece that no disc of radius r inside it can reach: thin strips and needles
+  function thinArea(p, r) {
+    const pts = p.atoms.map(([cx, cy, i]) => [cx + ATOMS[i].c[0], cy + ATOMS[i].c[1], ATOMS[i].area]);
+    const segs = [];
+    for (const L of p.loops) for (let k = 0; k < L.length; k++) segs.push([L[k][0] / D, L[k][1] / D, L[(k+1) % L.length][0] / D, L[(k+1) % L.length][1] / D]);
+    const dist = (x, y) => {
+      let d = Infinity;
+      for (const [ax, ay, bx, by] of segs) {
+        const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((x-ax)*vx + (y-ay)*vy) / (vx*vx + vy*vy)));
+        d = Math.min(d, Math.hypot(x - ax - t*vx, y - ay - t*vy));
+      }
+      return d;
+    };
+    const tol = 0.1, R2 = (r + tol) * (r + tol);
+    const centres = pts.filter(([x, y]) => dist(x, y) >= r - tol);
+    let thin = 0;
+    for (const [x, y, a] of pts) {
+      if (!centres.some(([u, v]) => (u - x) * (u - x) + (v - y) * (v - y) <= R2)) thin += a;
+    }
+    return thin;
+  }
+
+  // ---------- random generation ----------
+  function rngFrom(str) {
+    let h = 1779033703 ^ str.length;
+    for (let k = 0; k < str.length; k++) { h = Math.imul(h ^ str.charCodeAt(k), 3432918353); h = h << 13 | h >>> 19; }
+    let s = h >>> 0;
+    return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  }
+  const ri = (rng, a, b) => a + Math.floor(rng() * (b - a + 1));
+  const pick = (rng, arr) => arr[Math.floor(rng() * arr.length)];
+
+  function segsCross(a, b, c, d) {      // proper or touching intersection of segments ab, cd (integers)
+    const o = (p, q, r) => Math.sign((q[0]-p[0])*(r[1]-p[1]) - (q[1]-p[1])*(r[0]-p[0]));
+    const on = (p, q, r) => Math.min(p[0],q[0]) <= r[0] && r[0] <= Math.max(p[0],q[0]) && Math.min(p[1],q[1]) <= r[1] && r[1] <= Math.max(p[1],q[1]);
+    const o1 = o(a,b,c), o2 = o(a,b,d), o3 = o(c,d,a), o4 = o(c,d,b);
+    if (o1 !== o2 && o3 !== o4) return true;
+    return (o1 === 0 && on(a,b,c)) || (o2 === 0 && on(a,b,d)) || (o3 === 0 && on(c,d,a)) || (o4 === 0 && on(c,d,b));
+  }
+  function simple(P) {
+    const n = P.length;
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+      if (segsCross(P[i], P[(i+1) % n], P[j], P[(j+1) % n])) return false;
+    }
+    return true;
+  }
+  function polyArea(P) { let a = 0; for (let k = 0; k < P.length; k++) { const [x1,y1] = P[k], [x2,y2] = P[(k+1) % P.length]; a += x1*y2 - x2*y1; } return Math.abs(a) / 2; }
+
+  // symmetric silhouette from a random right-hand profile
+  function genShape(rng, cfg) {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const c = rng() < 0.5 ? 0 : 0.5;
+      const H = ri(rng, cfg.hMin, cfg.hMax), maxW = cfg.halfMax;
+      const irr = cfg.irregular;
+      const R = [];                     // [w, y] right chain, top to bottom
+      let w, y = 0;
+      const topR = rng();
+      if (topR < cfg.notch) {
+        const mv = pick(rng, irr ? [[1,1],[2,1],[1,2],[1,1]] : [[1,1],[2,2]]);
+        if (mv[1] >= H - 1) continue;
+        R.push([c, mv[1]]); w = c + mv[0]; R.push([w, 0]);
+      } else if (c === 0 && topR < cfg.notch + cfg.apex) { w = 0; R.push([0, 0]); }
+      else { w = c + ri(rng, c === 0 ? 1 : 0, Math.floor(maxW - c) - (rng() < .5 ? 1 : 0)); w = Math.max(w, c === 0 ? 1 : 0.5); R.push([w, 0]); }
+      let lastLedge = true, ok = true;
+      const moves = [[0,1],[1,1],[-1,1],[0,1]];
+      if (irr) moves.push([2,1],[-2,1],[1,2],[-1,2],[2,1],[1,2]);
+      while (y < H) {
+        let opts = moves.filter(([dx, dy]) => y + dy <= H && w + dx >= (c === 0 ? 1 : 0.5) && w + dx <= maxW);
+        if (y === 0 && w === 0) opts = opts.filter(([dx]) => dx > 0);
+        if (!lastLedge && y > 0 && y < H && rng() < cfg.ledge) {
+          const dx = pick(rng, [1, 2, -1, -2]);
+          if (w + dx >= (c === 0 ? 1 : 0.5) && w + dx <= maxW) { w += dx; R.push([w, y]); lastLedge = true; continue; }
+        }
+        if (!opts.length) { ok = false; break; }
+        const [dx, dy] = pick(rng, opts);
+        w += dx; y += dy; R.push([w, y]); lastLedge = false;
+      }
+      if (!ok) continue;
+      const botR = rng();
+      if (c === 0 && botR < cfg.apex && w <= 2) {
+        // pointed bottom on the mirror line
+        const dy = w === 1 ? (irr && rng() < .4 ? 2 : 1) : (irr && rng() < .5 ? 1 : 2);
+        R.push([0, y + dy]);
+      } else if (botR > 1 - cfg.notch) {
+        // swallow-tail notch cut up into the bottom edge
+        const opts = (irr ? [[1,1],[2,1],[1,2]] : [[1,1],[2,2]]).filter(([m, d]) => m <= w - c && d <= H - 2);
+        if (opts.length) {
+          const [m, d] = pick(rng, opts);
+          if (c + m < w) R.push([c + m, y]);
+          R.push([c, y - d]);
+        }
+      }
+      // compact consecutive duplicates
+      const Rc = R.filter((p, k) => k === 0 || p[0] !== R[k-1][0] || p[1] !== R[k-1][1]);
+      const A = Math.ceil(maxW) + 1 + c;
+      const P = Rc.map(([w, y]) => [A + w, y]);
+      for (let k = Rc.length - 1; k >= 0; k--) if (Rc[k][0] !== 0) P.push([A - Rc[k][0], Rc[k][1]]);
+      // validate directions
+      const okDir = P.every((p, k) => {
+        const q = P[(k+1) % P.length], dx = Math.abs(q[0]-p[0]), dy = Math.abs(q[1]-p[1]);
+        if (dx === 0 || dy === 0) return dx + dy > 0;
+        const g = dx === dy ? dx : (dx === 2*dy ? dy : dy === 2*dx ? dx : 0);
+        return g > 0 && (irr || dx === dy);
+      });
+      if (!okDir || !simple(P)) continue;
+      const area = polyArea(P);
+      if (area < cfg.areaMin || area > cfg.areaMax) continue;
+      return { poly: P, axis: A };
+    }
+    return null;
+  }
+
+  const DIRS_REG = [[1,0],[0,1],[1,1],[1,-1]];
+  const DIRS_IRR = [[2,1],[2,-1],[1,2],[1,-2]];
+
+  function regionsOf(shape, cuts) {
+    const idx = new Map(); shape.forEach((t, n) => idx.set(key(...t), n));
+    const par = shape.map((_, n) => n);
+    const find = n => { while (par[n] !== n) n = par[n] = par[par[n]]; return n; };
+    const cutEdges = [];
+    shape.forEach(([cx, cy, i], n) => {
+      const a = ATOMS[i], L = a.p.length;
+      for (let e = 0; e < L; e++) {
+        const [dx, dy, j] = NB[i][e];
+        const m = idx.get(key(cx + dx, cy + dy, j));
+        if (m === undefined || m < n) continue;
+        const P = a.p[e], Q = a.p[(e+1) % L];
+        const X1 = P[0] + cx*D, Y1 = P[1] + cy*D, X2 = Q[0] + cx*D, Y2 = Q[1] + cy*D;
+        if (cuts.some(([A, B, C]) => A*X1 + B*Y1 === C*D && A*X2 + B*Y2 === C*D)) {
+          cutEdges.push([n, m, Math.hypot(X2 - X1, Y2 - Y1) / D]);
+        } else par[find(n)] = find(m);
+      }
+    });
+    const groups = new Map();
+    shape.forEach((t, n) => { const r = find(n); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(n); });
+    return { groups: [...groups.values()], cutEdges, find };
+  }
+
+  function cutShape(rng, shapeAtoms, axis, n, cfg, bboxS) {
+    for (let tries = 0; tries < 40; tries++) {
+      const cuts = [];
+      let reg = regionsOf(shapeAtoms, cuts), target = n + ri(rng, cfg.extraMin, cfg.extraMax), fails = 0;
+      while (reg.groups.length < target && fails < 30) {
+        const dir = (cfg.irregular && rng() < cfg.irrCut) ? pick(rng, DIRS_IRR) : pick(rng, DIRS_REG);
+        const px = ri(rng, bboxS[0] + 1, bboxS[2] - 1), py = ri(rng, bboxS[1] + 1, bboxS[3] - 1);
+        const A = dir[1], B = -dir[0], C = A*px + B*py;
+        if (A !== 0 && B === 0 && C === axis * A) { fails++; continue; }   // never cut along the mirror line
+        if (cuts.some(l => l[0] === A && l[1] === B && l[2] === C)) { fails++; continue; }
+        const r2 = regionsOf(shapeAtoms, [...cuts, [A, B, C]]);
+        if (r2.groups.length > reg.groups.length) { cuts.push([A, B, C]); reg = r2; } else fails++;
+      }
+      if (reg.groups.length < n) continue;
+      // merge regions down to n pieces
+      let lab = new Map(); reg.groups.forEach((g, q) => g.forEach(a => lab.set(a, q)));
+      let groups = reg.groups.map(g => g.slice());
+      const areaOf = g => g.reduce((s, a) => s + ATOMS[shapeAtoms[a][2]].area, 0);
+      while (groups.filter(Boolean).length > n) {
+        const live = groups.map((g, q) => g ? [q, areaOf(g)] : null).filter(Boolean).sort((x, y) => x[1] - y[1]);
+        const small = rng() < 0.75 ? live[0][0] : live[Math.min(live.length - 1, 1)][0];
+        const shared = new Map();
+        for (const [a, b, len] of reg.cutEdges) {
+          const la = lab.get(a), lb = lab.get(b);
+          if (la === lb) continue;
+          if (la === small) shared.set(lb, (shared.get(lb) || 0) + len);
+          if (lb === small) shared.set(la, (shared.get(la) || 0) + len);
+        }
+        if (!shared.size) break;
+        const cand = [...shared.entries()];
+        const tot = cand.reduce((s, c) => s + c[1], 0);
+        let x = rng() * tot, into = cand[0][0];
+        for (const [q, l] of cand) { x -= l; if (x <= 0) { into = q; break; } }
+        for (const a of groups[small]) lab.set(a, into);
+        groups[into] = groups[into].concat(groups[small]); groups[small] = null;
+      }
+      groups = groups.filter(Boolean);
+      if (groups.length !== n) continue;
+      if (cfg.irregular && cfg.needIrr && !cuts.some(l => Math.abs(l[0]) === 2 || Math.abs(l[1]) === 2)) continue;
+      const pieces = groups.map(g => makePiece(g.map(a => shapeAtoms[a])));
+      const areas = pieces.map(p => p.area);
+      if (Math.min(...areas) < cfg.pieceMin || Math.max(...areas) / Math.min(...areas) > cfg.ratio) continue;
+      if (pieces.some(p => p.loops.length !== 1)) continue;          // no holes / pinches
+      const compact = p => { let per = 0; for (const L of p.loops) for (let k = 0; k < L.length; k++) { const a = L[k], b = L[(k+1) % L.length]; per += Math.hypot(b[0]-a[0], b[1]-a[1]) / D; } return 4 * Math.PI * p.area / (per * per); };
+      if (pieces.some(p => compact(p) < cfg.compact)) continue;
+      if (pieces.some(p => thinArea(p, cfg.thick) > cfg.thinMax)) continue;
+      if (pieces.filter(selfSymmetric).length > cfg.symMax) continue;
+      return { pieces, cuts };
+    }
+    return null;
+  }
+
+  const LEVELS = {
+    easy:   { n: 3, irregular: false, hMin: 3, hMax: 4, halfMax: 3, notch: .15, apex: .25, ledge: .25, areaMin: 9,  areaMax: 16, extraMin: 0, extraMax: 1, pieceMin: 1.5, ratio: 3.5, compact: .34, thick: .35, thinMax: .45, symMax: 1 },
+    normal: { n: 4, irregular: true,  irrCut: .3, needIrr: false, hMin: 3, hMax: 5, halfMax: 3.5, notch: .2, apex: .25, ledge: .3, areaMin: 11, areaMax: 19, extraMin: 0, extraMax: 2, pieceMin: 1.5, ratio: 3.5, compact: .3, thick: .35, thinMax: .45, symMax: 1 },
+    hard:   { n: 5, irregular: true,  irrCut: .55, needIrr: true, hMin: 4, hMax: 5, halfMax: 4, notch: .25, apex: .2, ledge: .3, areaMin: 14, areaMax: 23, extraMin: 0, extraMax: 2, pieceMin: 1.5, ratio: 4, compact: .28, thick: .35, thinMax: .45, symMax: 0 },
+    devil:  { n: 6, irregular: true,  irrCut: .6, needIrr: true, hMin: 4, hMax: 6, halfMax: 4.5, notch: .3, apex: .2, ledge: .3, areaMin: 18, areaMax: 28, extraMin: 0, extraMax: 2, pieceMin: 1.5, ratio: 4, compact: .27, thick: .35, thinMax: .45, symMax: 0 }
+  };
+
+  function generate(seed, level, over) {
+    const cfg = Object.assign({}, LEVELS[level], over || {}), rng = rngFrom(level + ':' + seed);
+    for (let a = 0; a < 60; a++) {
+      const s = genShape(rng, cfg);
+      if (!s) continue;
+      const atoms = atomsInLoops([s.poly]);
+      const xs = s.poly.map(p => p[0]), ys = s.poly.map(p => p[1]);
+      const res = cutShape(rng, atoms, s.axis, cfg.n, cfg, [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]);
+      if (res) return { pieces: res.pieces, shape: s.poly, cuts: res.cuts, level, seed };
+    }
+    return null;
+  }
+
+  // level data: pieces as loops in 1/60 units, solved position
+  function fromLoops(loopsList) {
+    return loopsList.map(loops => {
+      const lat = loops.map(L => L.map(([x, y]) => [x / D, y / D]));
+      return makePiece(atomsInLoops(lat), loops);
+    });
+  }
+
+  return { mirror, thinArea, D, NA, ATOMS, key, unkey, trace, makePiece, placeKeys, bbox, judge, rotPt, rngFrom, generate, fromLoops, atomsInLoops, regionsOf, selfSymmetric, LEVELS, genShape, cutShape };
+})();
+// ===== ENGINE END =====
+</script>
+<script>
+const STAGES = [{"name":"The Shield","p":["60,0 210,150 120,240 0,120 0,0","60,0 240,0 240,120 210,150"]},{"name":"Gable","p":["60,120 180,240 0,240 0,180","180,0 240,60 240,240 180,240 60,120","240,60 360,180 360,240 240,240"]},{"name":"Arrowhead","p":["60,60 150,150 60,240 60,120 0,120","120,0 240,120 180,120 180,180 60,60","150,150 180,180 180,240 120,300 60,240"]},{"name":"Lantern","p":["60,0 240,0 240,60 180,120","180,120 60,240 0,240 0,120 60,60 60,0","180,120 300,240 180,240 180,300 120,300 120,240 60,240","240,60 300,120 300,240 180,120"]},{"name":"Crossroads","p":["240,60 120,180 120,120 0,120 0,60","300,0 240,60 60,60 60,0","300,0 300,60 360,60 360,120 240,120 240,180 120,300 120,240 60,240","240,180 300,240 240,240 240,300 120,300"]},{"name":"Watchtower","p":["60,60 120,0 168,24 120,120 30,120","30,120 120,120 60,240 0,240 0,180","120,120 270,120 300,180 300,240 60,240","168,24 120,0 180,0 240,60 270,120 120,120"]},{"name":"Chalice","p":["120,0 210,0 216,12 24,108 0,60","216,12 240,60 90,210 60,180 24,108","240,60 300,180 240,240 240,300 120,300 120,240 90,210","360,60 300,180 210,0 240,0"]},{"name":"Crown","p":["120,120 120,240 0,240","300,0 180,120 120,120 60,0","180,240 120,240 120,120 240,120","300,0 420,0 360,120 180,120","360,120 480,240 300,240 240,120"]},{"name":"Bell","p":["60,300 0,240 60,240 60,180 180,240 210,300","120,60 300,240 300,300 210,300 105,90","180,240 60,180 105,90","180,0 240,0 300,60 300,240 120,60","360,180 360,240 420,240 360,300 300,300 300,60"]},{"name":"Devil's Horns","p":["60,240 84,192 132,216 90,300 0,300","120,0 180,120 132,216 84,192 120,120 60,120","132,216 270,285 240,300 90,300","180,120 240,120 300,0 360,120 300,120 330,180 150,180","150,180 330,180 360,240 270,285 132,216","360,240 420,300 240,300"]}];
+const STAGE_INFO = [
+  { tier: 'Tutorial', note: 'Two pieces. Learn to turn and slide.' },
+  { tier: 'Easy', note: 'Three pieces, right angles and 45° cuts.' },
+  { tier: 'Easy', note: 'Three pieces, right angles and 45° cuts.' },
+  { tier: 'Blue set', note: 'Four pieces with regular angles, like the show’s blue set.' },
+  { tier: 'Blue set', note: 'Four pieces with regular angles, like the show’s blue set.' },
+  { tier: 'Green set', note: 'Four pieces with irregular angles, like the show’s green set.' },
+  { tier: 'Green set', note: 'Four pieces with irregular angles, like the show’s green set.' },
+  { tier: 'Hard', note: 'Five pieces, irregular angles.' },
+  { tier: 'Hard', note: 'Five pieces, irregular angles.' },
+  { tier: 'Devil', note: 'Six pieces. The host is smiling.' }
+];
+const DIFFS = {
+  E: { level: 'easy', name: 'Easy', over: {} },
+  N: { level: 'normal', name: 'Normal', over: {} },
+  H: { level: 'hard', name: 'Hard', over: {} },
+  D: { level: 'devil', name: 'Devil', over: {} }
+};
+const EXILE_LADDER = [
+  ['easy', {}], ['easy', {}], ['normal', { irregular: false, symMax: 0 }], ['normal', {}],
+  ['normal', { irrCut: .65, needIrr: true, symMax: 0 }], ['hard', {}], ['hard', {}], ['devil', {}]
+];
+const COLORS = [
+  { f: '#3a3f47', s: '#15181c', n: 'charcoal' },
+  { f: '#3c9a52', s: '#1b4f29', n: 'green' },
+  { f: '#e5902f', s: '#7d460c', n: 'orange' },
+  { f: '#4f74b8', s: '#223a68', n: 'blue' },
+  { f: '#c9423b', s: '#6b1c17', n: 'red' },
+  { f: '#7a58a8', s: '#3d2559', n: 'purple' }
+];
+const U = 40, D60 = Engine.D;
+const LINES = {
+  welcome: ['Every shape has a mirror. Not every player finds it.', 'Turn them all you like. Flipping is forbidden.'],
+  start: ['The box is open. Left must answer right.', 'Same table, new pieces. Show me.', 'One shape. One mirror line. No flipping.', 'Somewhere in that pile is perfect balance.', 'I chose these pieces myself. Enjoy.'],
+  overlap: ['Pieces may touch. They may not trespass.', 'Two pieces in one place? Not even I allow that.'],
+  split: ['A shape in fragments is no shape at all.', 'Every piece must join the whole. Edge to edge.'],
+  asym: ['The mirror does not lie. Look again.', 'Close is not symmetric.', 'Your left hand and your right hand disagree.', 'Almost. "Almost" is how people get exiled.'],
+  solved: ['Perfect symmetry. How unsettling.', 'The mirror approves. For now.', 'Balanced. I almost believed you would fail.', 'Clean work. Don’t let it go to your head.'],
+  fast: ['That fast? I should make them harder.', 'Suspiciously quick. I’m watching you.'],
+  hint: ['A hint? The Devil keeps a ledger.', 'Help has a price. You pay in stars.'],
+  lens: ['Peeking in the mirror costs a star. Worth it?'],
+  hurry: ['Thirty seconds. Breathe faster.', 'The clock is louder now, isn’t it?'],
+  out: ['Time. You’re going home.', 'The exile ends here for you.'],
+  round: ['You live to see another round.', 'Survived. Don’t get comfortable.', 'Next box. Stranger angles.'],
+  exile: ['Welcome to the exile zone. Three minutes a box. Survive.']
+};
+
+// ---------- small helpers ----------
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const say = key => { const l = LINES[key]; if (l && l.length) $('#hsay').textContent = l[Math.floor(Math.random() * l.length)]; };
+const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const randCode = () => Array.from({ length: 5 }, () => CODE_CH[Math.floor(Math.random() * CODE_CH.length)]).join('');
+const loopsPath = (loops, s) => loops.map(L => 'M' + L.map(([x, y]) => (x * s).toFixed(2) + ' ' + (y * s).toFixed(2)).join('L') + 'Z').join('');
+
+// ---------- save data ----------
+const SAVE_KEY = 'dp3-symmetry-v1';
+let save = { stars: {}, best: {}, exileBest: 0, daily: {}, mute: false, seen: false };
+try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) {}
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+
+// ---------- sound (synthesised, no files) ----------
+const Snd = (() => {
+  let ctx = null;
+  const ac = () => { if (save.mute) return null; if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (ctx.state === 'suspended') ctx.resume(); return ctx; };
+  function tone(f0, f1, dur, type, vol, delay) {
+    const c = ac(); if (!c) return;
+    const t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol || .2, t + .008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  return {
+    pick: () => tone(520, 640, .05, 'triangle', .08),
+    drop: () => { tone(190, 120, .07, 'triangle', .22); tone(900, 600, .03, 'square', .025); },
+    turn: () => tone(330, 520, .08, 'sine', .1),
+    wrong: () => { tone(98, 92, .45, 'sawtooth', .16); tone(104, 96, .45, 'square', .08); },
+    win: () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, 0, .5, 'sine', .16, i * .09)),
+    tick: () => tone(1400, 0, .03, 'square', .04),
+    out: () => [392, 311, 233, 175].forEach((f, i) => tone(f, f * .97, .38, 'triangle', .17, i * .16)),
+    hint: () => tone(660, 990, .18, 'sine', .1)
+  };
+})();
+
+// ---------- game state ----------
+const G = {
+  mode: 'stage', stage: 0, puzzle: null, st: [], vis: [], start: [], hist: [],
+  sel: -1, hints: 0, lens: false, lensUsed: false, wrong: 0, solved: false, running: false,
+  t0: 0, pen: 0, limit: 0, endT: 0, BW: 16, BH: 11, code: '', daily: false,
+  exile: null, tut: 0, lastHurry: false, lastTick: -1
+};
+const svg = $('#board');
+let L = {};   // svg layers
+
+function boardDims() { return (window.innerWidth < 640 && window.innerHeight > window.innerWidth) ? [11, 14] : [16, 11]; }
+
+function buildBoard() {
+  [G.BW, G.BH] = boardDims();
+  svg.setAttribute('viewBox', `0 0 ${G.BW * U} ${G.BH * U}`);
+  svg.innerHTML = '';
+  const defs = el('defs', {}, svg);
+  defs.innerHTML = `
+    <radialGradient id="trayg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#f3ede0"/><stop offset=".7" stop-color="#e6dece"/><stop offset="1" stop-color="#d3c8b1"/></radialGradient>
+    <pattern id="dots" width="${U}" height="${U}" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1.7" fill="#a5987d"/><circle cx="${U}" cy="0" r="1.7" fill="#a5987d"/><circle cx="0" cy="${U}" r="1.7" fill="#a5987d"/><circle cx="${U}" cy="${U}" r="1.7" fill="#a5987d"/></pattern>
+    <filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="2.4" flood-color="#2b2112" flood-opacity=".38"/></filter>
+    <filter id="lift" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="0" dy="12" stdDeviation="7" flood-color="#2b2112" flood-opacity=".42"/></filter>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
+  el('rect', { width: G.BW * U, height: G.BH * U, fill: 'url(#trayg)' }, svg);
+  el('rect', { width: G.BW * U, height: G.BH * U, fill: 'url(#dots)' }, svg);
+  L.sil = el('g', {}, svg);
+  L.ghost = el('path', { id: 'ghost', d: '', visibility: 'hidden' }, svg);
+  L.pieces = el('g', {}, svg);
+  L.lens = el('g', { 'pointer-events': 'none' }, svg);
+  L.handle = el('g', { id: 'handle', visibility: 'hidden', role: 'button', 'aria-label': 'Turn selected piece' }, svg);
+  el('circle', { r: 15 }, L.handle);
+  el('path', { d: 'M-6.5 4.5A7.5 7.5 0 1 1 6 4.8 M6.5 -1.5v6.6h-6.4' }, L.handle);
+  L.fx = el('g', { 'pointer-events': 'none' }, svg);
+}
+
+// ---------- puzzle setup ----------
+function prepare(pieces) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of pieces) { const b = Engine.bbox(p, 0); x0 = Math.min(x0, b[0] + p.home[0]); y0 = Math.min(y0, b[1] + p.home[1]); x1 = Math.max(x1, b[2] + p.home[0]); y1 = Math.max(y1, b[3] + p.home[1]); }
+  const ox = Math.floor(x0), oy = Math.floor(y0);
+  pieces.forEach(p => { p.home = [p.home[0] - ox, p.home[1] - oy]; });
+  const all = [];
+  pieces.forEach(p => p.atoms.forEach(([cx, cy, i]) => all.push([cx + p.home[0], cy + p.home[1], i])));
+  return { pieces, w: Math.ceil(x1 - ox), h: Math.ceil(y1 - oy), sil: Engine.trace(all) };
+}
+
+function anchor() { const P = G.puzzle; return [Math.floor((G.BW - P.w) / 2), Math.floor((G.BH - P.h) / 2)]; }
+
+function scatter(rng) {
+  const P = G.puzzle, n = P.pieces.length, [ax, ay] = anchor();
+  const order = P.pieces.map((p, i) => i).sort((a, b) => P.pieces[b].area - P.pieces[a].area);
+  const ri = (a, b) => a + Math.floor(rng() * (b - a + 1));
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const avoid = attempt < 50, margin = attempt < 65 ? .45 : .1;
+    const st = P.pieces.map(() => ({ r: ri(0, 3) }));
+    if (st.every(s => s.r === 0)) st[ri(0, n - 1)].r = ri(1, 3);
+    if (n === 2) st.forEach(s => { if (s.r === 0) s.r = 2; });
+    const boxes = [];
+    let ok = true;
+    for (const i of order) {
+      const b = Engine.bbox(P.pieces[i], st[i].r), em = attempt < 65 ? .4 : 0;
+      let xmin = Math.ceil(-b[0] + em), xmax = Math.floor(G.BW - b[2] - em), ymin = Math.ceil(-b[1] + em), ymax = Math.floor(G.BH - b[3] - em);
+      if (xmin > xmax) { xmin = Math.ceil(-b[0]); xmax = Math.floor(G.BW - b[2]); }
+      if (ymin > ymax) { ymin = Math.ceil(-b[1]); ymax = Math.floor(G.BH - b[3]); }
+      let placed = false;
+      for (let t = 0; t < 250 && !placed; t++) {
+        const x = ri(xmin, xmax), y = ri(ymin, ymax);
+        const R = [x + b[0], y + b[1], x + b[2], y + b[3]];
+        const hit = q => R[0] < q[2] + margin && q[0] < R[2] + margin && R[1] < q[3] + margin && q[1] < R[3] + margin;
+        if (boxes.some(hit)) continue;
+        if (avoid && hit([ax + .5, ay + .5, ax + P.w - .5, ay + P.h - .5])) continue;
+        boxes.push(R); st[i].x = x; st[i].y = y; placed = true;
+      }
+      if (!placed) { ok = false; break; }
+    }
+    if (!ok) continue;
+    st.forEach(s => { s.ang = s.r * 90; });
+    if (Engine.judge(st.map((s, i) => Engine.placeKeys(P.pieces[i], s.r, s.x, s.y))).ok) continue;
+    return st;
+  }
+  // fallback: line them up
+  let cx = 0;
+  return P.pieces.map(p => { const b = Engine.bbox(p, 0); const x = Math.ceil(cx - b[0]); cx = x + b[2] + .5; return { r: 0, ang: 0, x: Math.min(x, G.BW - 1), y: Math.ceil(-b[1]) }; });
+}
+
+function setupPuzzle(pieces, opts) {
+  buildBoard();
+  G.puzzle = prepare(pieces);
+  G.puzzle.title = opts.title; G.puzzle.sub = opts.sub;
+  const order = opts.colorOrder || COLORS.map((c, i) => i);
+  G.puzzle.colors = G.puzzle.pieces.map((p, i) => COLORS[order[i % order.length]]);
+  G.st = scatter(opts.rng || Math.random);
+  G.start = G.st.map(s => ({ ...s }));
+  G.vis = G.st.map(s => ({ x: s.x * U, y: s.y * U, a: s.ang }));
+  G.hist = []; G.sel = -1; G.hints = 0; G.lens = false; G.lensUsed = false; G.wrong = 0; G.solved = false;
+  G.pen = 0; G.running = true; G.t0 = performance.now(); G.limit = opts.limit || 0; G.lastHurry = false; G.lastTick = -1;
+  G.tut = opts.tutorial ? 1 : 0;
+  renderPieces();
+  $('#title').textContent = opts.title;
+  $('#sub').textContent = opts.sub;
+  $('#clocksub').textContent = G.limit ? 'remaining' : 'elapsed';
+  setMsg('');
+  $('#result').className = 'result'; $('#result').innerHTML = '';
+  $('#stamp').className = 'stamp';
+  $('#buzz').disabled = false;
+  refreshTools();
+  updateClock();
+  coach();
+}
+
+function renderPieces() {
+  L.pieces.innerHTML = '';
+  G.puzzle.pieces.forEach((p, i) => {
+    const c = G.puzzle.colors[i];
+    const g = el('g', { class: 'pc', tabindex: 0, filter: 'url(#sh)', role: 'button', 'data-i': i, 'aria-label': `${c.n} piece` }, L.pieces);
+    const inner = el('g', {}, g);
+    const d = loopsPath(p.loops, U / D60);
+    el('path', { class: 'body', d, fill: c.f, stroke: c.s }, inner);
+    // a thin inner highlight, clipped to the piece, gives the flat acrylic a little thickness
+    const cp = el('clipPath', { id: 'cp' + i }, svg.querySelector('defs'));
+    el('path', { d }, cp);
+    const eg = el('g', { 'clip-path': `url(#cp${i})` }, inner);
+    el('path', { class: 'edge', d, transform: 'translate(1.6 1.6)' }, eg);
+    p.d = d; p.el = g; p.inner = inner;
+    g.addEventListener('pointerdown', e => onDown(e, i));
+    g.addEventListener('focus', () => select(i));
+    g.addEventListener('wheel', e => { e.preventDefault(); if (!G.running) return; select(i); turn(i, e.deltaY > 0 ? 1 : -1); }, { passive: false });
+  });
+  applyAll();
+}
+
+// ---------- drawing & animation ----------
+let raf = 0;
+function applyPiece(i) {
+  const p = G.puzzle.pieces[i], v = G.vis[i];
+  p.el.setAttribute('transform', `translate(${v.x.toFixed(2)} ${v.y.toFixed(2)})`);
+  p.inner.setAttribute('transform', `rotate(${v.a.toFixed(2)})`);
+}
+function applyAll() { G.puzzle.pieces.forEach((p, i) => applyPiece(i)); placeHandle(); }
+function animate() { if (!raf) raf = requestAnimationFrame(step); }
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function step() {
+  raf = 0;
+  let moving = false;
+  G.st.forEach((s, i) => {
+    if (drag && drag.i === i && drag.moved) return;
+    const v = G.vis[i], tx = s.x * U, ty = s.y * U, ta = s.ang;
+    const k = reduced ? 1 : .32;
+    v.x += (tx - v.x) * k; v.y += (ty - v.y) * k; v.a += (ta - v.a) * k;
+    if (Math.abs(tx - v.x) < .3 && Math.abs(ty - v.y) < .3 && Math.abs(ta - v.a) < .3) { v.x = tx; v.y = ty; v.a = ta; } else moving = true;
+    applyPiece(i);
+  });
+  placeHandle();
+  if (moving) animate();
+}
+
+function placeHandle() {
+  const i = G.sel;
+  if (i < 0 || !G.running || (drag && drag.moved)) { L.handle.setAttribute('visibility', 'hidden'); return; }
+  const b = Engine.bbox(G.puzzle.pieces[i], G.st[i].r), v = G.vis[i];
+  let hx = v.x + b[2] * U + 6, hy = v.y + b[1] * U - 6;
+  hx = Math.min(G.BW * U - 17, Math.max(17, hx)); hy = Math.min(G.BH * U - 17, Math.max(17, hy));
+  L.handle.setAttribute('transform', `translate(${hx.toFixed(1)} ${hy.toFixed(1)})`);
+  L.handle.setAttribute('visibility', 'visible');
+}
+
+function select(i) {
+  if (G.sel === i) return;
+  G.sel = i;
+  G.puzzle.pieces.forEach((p, k) => p.el.classList.toggle('sel', k === i));
+  placeHandle();
+  refreshTools();
+}
+
+// ---------- moves ----------
+function snapshot() { G.hist.push(G.st.map(s => ({ ...s }))); if (G.hist.length > 200) G.hist.shift(); }
+function clamp(i) {
+  const s = G.st[i], b = Engine.bbox(G.puzzle.pieces[i], s.r);
+  s.x = Math.max(Math.ceil(-b[0]), Math.min(Math.floor(G.BW - b[2]), s.x));
+  s.y = Math.max(Math.ceil(-b[1]), Math.min(Math.floor(G.BH - b[3]), s.y));
+}
+function turn(i, dir) {
+  if (!G.running || i < 0) return;
+  snapshot();
+  const s = G.st[i];
+  s.ang += 90 * dir; s.r = (((s.ang / 90) % 4) + 4) % 4;
+  clamp(i);
+  Snd.turn();
+  animate(); settled();
+  if (G.tut === 1) { G.tut = 2; coach(); }
+}
+function move(i, dx, dy) {
+  if (!G.running || i < 0) return;
+  snapshot();
+  G.st[i].x += dx; G.st[i].y += dy; clamp(i);
+  Snd.drop(); animate(); settled();
+}
+function undo() {
+  if (!G.running || !G.hist.length) return;
+  G.st = G.hist.pop();
+  animate(); settled();
+}
+function resetPieces() {
+  if (!G.running) return;
+  snapshot();
+  // keep the cumulative angle continuous so pieces spin the short way back
+  G.st = G.start.map((s0, i) => {
+    const cur = G.st[i].ang, d = ((((s0.r - G.st[i].r) % 4) + 4) % 4);
+    return { ...s0, ang: cur + (d === 3 ? -90 : d * 90) };
+  });
+  animate(); settled();
+}
+
+// after any change: overlap warnings, lens, tutorial
+function settled() {
+  const P = G.puzzle;
+  const keys = G.st.map((s, i) => Engine.placeKeys(P.pieces[i], s.r, s.x, s.y));
+  const owner = new Map(), clash = new Set();
+  keys.forEach((ks, p) => ks.forEach(k => { if (owner.has(k) && owner.get(k) !== p) { clash.add(p); clash.add(owner.get(k)); } else owner.set(k, p); }));
+  P.pieces.forEach((p, i) => p.el.classList.toggle('clash', clash.has(i)));
+  drawLens(keys);
+  if (G.tut === 2 && Engine.judge(keys).ok) { G.tut = 3; coach(); }
+  else if (G.tut === 3 && !Engine.judge(keys).ok) { G.tut = 2; coach(); }
+}
+
+// ---------- pointer interaction ----------
+let drag = null;
+function svgPt(e) { const m = svg.getScreenCTM().inverse(); return { x: e.clientX * m.a + e.clientY * m.c + m.e, y: e.clientX * m.b + e.clientY * m.d + m.f }; }
+function onDown(e, i) {
+  if (!G.running) return;
+  if (e.button === 1) return;
+  e.preventDefault();
+  const p = G.puzzle.pieces[i];
+  p.el.focus({ preventScroll: true });
+  select(i);
+  L.pieces.appendChild(p.el);      // bring to front
+  const pt = svgPt(e);
+  drag = { i, id: e.pointerId, sx: pt.x, sy: pt.y, vx: G.vis[i].x, vy: G.vis[i].y, moved: false, button: e.button, shift: e.shiftKey, cx: e.clientX, cy: e.clientY };
+  try { p.el.setPointerCapture(e.pointerId); } catch (err) {}
+  p.el.addEventListener('pointermove', onMove);
+  p.el.addEventListener('pointerup', onUp);
+  p.el.addEventListener('pointercancel', onUp);
+}
+function onMove(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const i = drag.i, p = G.puzzle.pieces[i];
+  if (!drag.moved) {
+    if (Math.hypot(e.clientX - drag.cx, e.clientY - drag.cy) < 6) return;
+    drag.moved = true; snapshot();
+    p.el.classList.add('drag'); p.el.setAttribute('filter', 'url(#lift)');
+    Snd.pick();
+    L.handle.setAttribute('visibility', 'hidden');
+  }
+  const pt = svgPt(e), v = G.vis[i];
+  v.x = drag.vx + pt.x - drag.sx; v.y = drag.vy + pt.y - drag.sy;
+  v.a = G.st[i].ang;
+  applyPiece(i);
+  // ghost at the snapped spot
+  const s = G.st[i], keep = { x: s.x, y: s.y };
+  s.x = Math.round(v.x / U); s.y = Math.round(v.y / U); clamp(i);
+  L.ghost.setAttribute('d', p.d);
+  L.ghost.setAttribute('transform', `translate(${s.x * U} ${s.y * U}) rotate(${s.ang})`);
+  L.ghost.setAttribute('visibility', 'visible');
+  drag.tx = s.x; drag.ty = s.y;
+  s.x = keep.x; s.y = keep.y;
+}
+function onUp(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const i = drag.i, p = G.puzzle.pieces[i];
+  p.el.removeEventListener('pointermove', onMove);
+  p.el.removeEventListener('pointerup', onUp);
+  p.el.removeEventListener('pointercancel', onUp);
+  L.ghost.setAttribute('visibility', 'hidden');
+  p.el.classList.remove('drag'); p.el.setAttribute('filter', 'url(#sh)');
+  const d = drag; drag = null;
+  if (e.type === 'pointercancel') { animate(); return; }
+  if (d.moved) {
+    G.st[i].x = d.tx; G.st[i].y = d.ty; clamp(i);
+    Snd.drop(); animate(); settled();
+    if (G.tut === 1) { G.tut = 2; coach(); }
+  } else {
+    turn(i, (d.button === 2 || d.shift) ? -1 : 1);
+  }
+}
+svg.addEventListener('contextmenu', e => e.preventDefault());
+svg.addEventListener('pointerdown', e => { if (e.target === svg || e.target.tagName === 'rect') select(-1); });
+L.handleClick = e => { e.preventDefault(); e.stopPropagation(); turn(G.sel, 1); };
+svg.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#handle')) L.handleClick(e); }, true);
+
+// keyboard
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,select,dialog')) return;
+  const i = G.sel;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.key === 'Enter') {
+    if (e.target.closest && e.target.closest('button:not(.buzz)')) return;
+    e.preventDefault();
+    if (G.solved && $('#result .next')) $('#result .next').click(); else buzz();
+    return;
+  }
+  if (i < 0) return;
+  const ae = document.activeElement;
+  if (ae && ae !== document.body && !(ae.classList && ae.classList.contains('pc'))) return;
+  const k = e.key.toLowerCase();
+  const mv = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (mv) { e.preventDefault(); move(i, ...mv); }
+  else if (k === 'e' || k === 'r' || k === ' ') { e.preventDefault(); turn(i, 1); }
+  else if (k === 'q') { e.preventDefault(); turn(i, -1); }
+  else if (k === 'escape') { select(-1); document.activeElement.blur(); }
+});
+
+// ---------- buzzer ----------
+function buzz() {
+  if (!G.running) return;
+  const b = $('#buzz'); b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 140);
+  const P = G.puzzle;
+  const keys = G.st.map((s, i) => Engine.placeKeys(P.pieces[i], s.r, s.x, s.y));
+  const res = Engine.judge(keys);
+  if (res.ok) return win(res, keys);
+  G.wrong++;
+  Snd.wrong();
+  const box = $('#boardbox'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+  const why = { overlap: 'Two pieces overlap.', split: 'Not one shape: every piece must touch another along an edge.', asym: 'Left and right are not mirror images yet.', empty: '' }[res.reason];
+  if (G.limit) { G.pen += 15; setMsg(why + ' −15 s', 'bad'); }
+  else { G.pen += 10; setMsg(why + ' +10 s', 'bad'); }
+  say(res.reason);
+  updateClock();
+}
+
+function win(res, keys) {
+  G.running = false; G.solved = true;
+  const secs = (performance.now() - G.t0) / 1000 + G.pen;
+  const left = G.limit ? G.limit - secs : 0;
+  $('#clock').textContent = fmt(G.limit ? left : secs); $('#clock').classList.remove('low');
+  Snd.win();
+  select(-1);
+  L.lens.innerHTML = ''; L.handle.setAttribute('visibility', 'hidden');
+  $('#buzz').disabled = true;
+  refreshTools();
+  // the mirror line and a glowing outline of the finished shape
+  const tri = keys.flat().map(Engine.unkey);
+  const out = el('path', { class: 'win-line', d: loopsPath(Engine.trace(tri), U / D60), filter: 'url(#glow)' }, L.fx);
+  const ax = res.axis * U, y0 = res.y0 * U - 26, y1 = res.y1 * U + 26;
+  const line = el('line', { class: 'win-axis', x1: ax, x2: ax, y1: (y0 + y1) / 2, y2: (y0 + y1) / 2 }, L.fx);
+  const t0 = performance.now();
+  (function grow(t) {
+    const k = Math.min(1, (t - t0) / 520), e2 = 1 - Math.pow(1 - k, 3), mid = (y0 + y1) / 2;
+    line.setAttribute('y1', mid - (mid - y0) * e2); line.setAttribute('y2', mid + (y1 - mid) * e2);
+    out.style.opacity = Math.min(1, k * 1.6);
+    if (k < 1) requestAnimationFrame(grow);
+  })(t0);
+  if (reduced) { line.setAttribute('y1', y0); line.setAttribute('y2', y1); out.style.opacity = 1; }
+  const st = $('#stamp'); st.textContent = 'SYMMETRY ✓'; st.className = 'stamp'; void st.offsetWidth; st.className = 'stamp on';
+  setMsg('Symmetry confirmed.', 'good');
+  coachText('');
+  const assists = G.hints + (G.lensUsed ? 1 : 0);
+  const stars = Math.max(1, 3 - assists);
+  const starHtml = n => '★'.repeat(n) + `<span class="e">${'★'.repeat(3 - n)}</span>`;
+  say(secs < 25 && !assists ? 'fast' : (G.mode === 'exile' ? 'round' : 'solved'));
+  let html = '';
+  if (G.mode === 'stage') {
+    const k = G.stage, prevBest = save.best[k];
+    save.stars[k] = Math.max(save.stars[k] || 0, stars);
+    if (!prevBest || secs < prevBest) save.best[k] = Math.round(secs);
+    persist(); renderStages();
+    html = `<h3>STAGE ${k + 1} CLEARED</h3><div class="stars">${starHtml(stars)}</div>
+      <p>Time ${fmt(secs)}${G.pen ? ` (incl. ${G.pen} s penalty)` : ''}${prevBest && secs < prevBest ? ' · new best!' : prevBest ? ` · best ${fmt(prevBest)}` : ''}${assists ? ` · ${assists} assist${assists > 1 ? 's' : ''}` : ''}</p>
+      <div class="row">${k < STAGES.length - 1 ? `<button class="btn pri next" data-act="nextstage">Next stage ▶</button>` : `<button class="btn pri next" data-act="gorandom">Try a random puzzle ▶</button>`}<button class="btn" data-act="replay">Replay</button></div>`;
+  } else if (G.mode === 'random') {
+    if (G.daily) { const dk = G.code; save.daily[dk] = Math.min(save.daily[dk] || 1e9, Math.round(secs)); persist(); }
+    html = `<h3>${G.daily ? 'DAILY PUZZLE SOLVED' : 'PUZZLE SOLVED'}</h3><div class="stars">${starHtml(stars)}</div>
+      <p>Time ${fmt(secs)} · code <span class="code">${G.code}</span>${G.daily ? ' · come back tomorrow for a new one' : ''}</p>
+      <div class="row"><button class="btn pri next" data-act="newrand">New puzzle ▶</button><button class="btn" data-act="replay">Replay</button></div>`;
+  } else {
+    const ex = G.exile; ex.cleared++;
+    save.exileBest = Math.max(save.exileBest || 0, ex.cleared); persist(); exBest();
+    html = `<h3>ROUND ${ex.cleared} SURVIVED</h3><p>Solved with ${fmt(left)} to spare. Rounds survived: <b>${ex.cleared}</b>${ex.cleared >= save.exileBest ? ' (record)' : ''}.</p>
+      <div class="row"><button class="btn pri next" data-act="nextround">Next round ▶</button></div>`;
+  }
+  const r = $('#result'); r.innerHTML = html; r.className = 'result on';
+}
+
+$('#result').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'nextstage') loadStage(G.stage + 1);
+  else if (act === 'replay') { if (G.mode === 'stage') loadStage(G.stage); else loadCode(G.code, G.daily); }
+  else if (act === 'newrand') newRandom();
+  else if (act === 'gorandom') { setMode('random'); newRandom(); }
+  else if (act === 'nextround') exileRound();
+  else if (act === 'exagain') startExile();
+});
+
+// ---------- hints & mirror lens ----------
+function hint() {
+  if (!G.running || G.mode === 'exile') return;
+  const P = G.puzzle, [ax, ay] = anchor();
+  if (G.hints === 0) {
+    G.hints = 1;
+    L.sil.innerHTML = '';
+    el('path', { class: 'sil', d: loopsPath(P.sil, U / D60), transform: `translate(${ax * U} ${ay * U})` }, L.sil);
+    setMsg('Hint: the target outline is drawn on the tray.', 'good');
+  } else {
+    // place the largest piece that is not yet in its slot
+    const wrongs = P.pieces.map((p, i) => i).filter(i => { const s = G.st[i]; return !(s.r === 0 && s.x === ax + P.pieces[i].home[0] && s.y === ay + P.pieces[i].home[1]); });
+    if (!wrongs.length) return;
+    wrongs.sort((a, b) => P.pieces[b].area - P.pieces[a].area);
+    const i = wrongs[0], s = G.st[i];
+    snapshot();
+    const target = Math.round(s.ang / 360) * 360;
+    s.ang = target; s.r = 0; s.x = ax + P.pieces[i].home[0]; s.y = ay + P.pieces[i].home[1];
+    L.pieces.appendChild(P.pieces[i].el);
+    G.hints++;
+    setMsg(`Hint: the ${P.colors[i].n} piece is now in place.`, 'good');
+    animate(); settled();
+  }
+  Snd.hint(); say('hint');
+  refreshTools();
+}
+
+function toggleLens() {
+  if (!G.running || G.mode === 'exile') return;
+  G.lens = !G.lens;
+  if (G.lens && !G.lensUsed) { G.lensUsed = true; say('lens'); }
+  refreshTools();
+  settled();
+}
+
+function drawLens(keys) {
+  L.lens.innerHTML = '';
+  if (!G.lens) return;
+  const P = G.puzzle;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  G.st.forEach((s, i) => { const b = Engine.bbox(P.pieces[i], s.r); x0 = Math.min(x0, s.x + b[0]); x1 = Math.max(x1, s.x + b[2]); y0 = Math.min(y0, s.y + b[1]); y1 = Math.max(y1, s.y + b[3]); });
+  const a2 = Math.round(x0 + x1);              // mirror line at x = a2 / 2
+  const set = new Set(keys.flat());
+  const mir = [], bad = [];
+  for (const k of set) {
+    const [cx, cy, i] = Engine.unkey(k), m = Engine.mirror([cx, cy, i], a2);
+    mir.push(m);
+    if (!set.has(Engine.key(...m))) bad.push([cx, cy, i]);
+  }
+  const s = U / D60;
+  if (bad.length) el('path', { class: 'lens-bad', d: loopsPath(Engine.trace(bad), s) }, L.lens);
+  el('path', { class: 'lens-ghost', d: loopsPath(Engine.trace(mir), s) }, L.lens);
+  el('line', { class: 'lens-axis', x1: a2 / 2 * U, x2: a2 / 2 * U, y1: (y0 - .6) * U, y2: (y1 + .6) * U }, L.lens);
+}
+
+function refreshTools() {
+  const ex = G.mode === 'exile', on = G.running;
+  $('#rotl').disabled = $('#rotr').disabled = !on || G.sel < 0;
+  $('#undo').disabled = !on;
+  $('#reset').disabled = !on;
+  $('#hint').disabled = !on || ex || (G.hints > 0 && G.hints > G.puzzle.pieces.length);
+  $('#lens').disabled = !on || ex;
+  $('#lens').classList.toggle('on', G.lens);
+  $('#lens').setAttribute('aria-pressed', G.lens);
+  $('#hintk').textContent = ex ? 'off in exile' : '−1 ★';
+  $('#hint').title = G.hints === 0 ? 'Show the target outline (costs a star)' : 'Put one more piece in place (costs a star)';
+  $('#lensk').textContent = ex ? 'off in exile' : G.lensUsed ? (G.lens ? 'on' : 'off') : '−1 ★';
+}
+
+// ---------- coaching for the tutorial ----------
+function coachText(t) { $('#coach').innerHTML = t; }
+function coach() {
+  if (!G.tut) { coachText(''); return; }
+  if (G.tut === 1) coachText('<b>Tap</b> a piece to turn it 90°. <b>Drag</b> it to move.');
+  else if (G.tut === 2) coachText('Fit both pieces into <b>one shape</b> that mirrors left to right.');
+  else if (G.tut === 3) coachText('Looks symmetric! Hit the <b>BUZZ</b> button.');
+}
+
+// ---------- clock ----------
+function updateClock() {
+  const c = $('#clock');
+  if (!G.puzzle) return;
+  if (!G.running) return;
+  const el2 = (performance.now() - G.t0) / 1000 + G.pen;
+  if (G.limit) {
+    const left = G.limit - el2;
+    c.textContent = fmt(left);
+    c.classList.toggle('low', left <= 30);
+    if (left <= 30 && !G.lastHurry) { G.lastHurry = true; say('hurry'); }
+    const s = Math.ceil(left);
+    if (left <= 10 && s !== G.lastTick && s > 0) { G.lastTick = s; Snd.tick(); }
+    if (left <= 0) exileOut();
+  } else { c.textContent = fmt(el2); c.classList.remove('low'); }
+}
+setInterval(updateClock, 200);
+
+function setMsg(t, cls) { const m = $('#msg'); m.textContent = t; m.className = 'msg' + (cls ? ' ' + cls : ''); }
+
+// ---------- modes ----------
+function setMode(m) {
+  if (G.mode === 'exile' && m !== 'exile' && G.exile && G.exile.live) G.exile.live = false;
+  G.mode = m;
+  ['stage', 'random', 'exile'].forEach(k => { $('#tab-' + k).setAttribute('aria-selected', k === m); $('#sec-' + k).hidden = k !== m; });
+}
+
+function renderStages() {
+  const box = $('#stages'); box.innerHTML = '';
+  let sum = 0;
+  STAGES.forEach((s, i) => {
+    const n = save.stars[i] || 0; sum += n;
+    const b = document.createElement('button');
+    b.className = 'stg' + (G.mode === 'stage' && G.stage === i ? ' cur' : '');
+    b.title = `${i + 1}. ${s.name} · ${STAGE_INFO[i].tier}${save.best[i] ? ' · best ' + fmt(save.best[i]) : ''}`;
+    b.innerHTML = `<b>${i + 1}</b><i><span class="f">${'★'.repeat(n)}</span>${'☆'.repeat(3 - n)}</i>`;
+    b.addEventListener('click', () => loadStage(i));
+    box.appendChild(b);
+  });
+  $('#starsum').textContent = `★ ${sum} / ${STAGES.length * 3}`;
+}
+
+function loadStage(i) {
+  setMode('stage');
+  G.stage = i;
+  const S = STAGES[i];
+  const pieces = Engine.fromLoops(S.p.map(str => [str.split(' ').map(q => q.split(',').map(Number))]));
+  const best = save.best[i] ? ` · best ${fmt(save.best[i])}` : '';
+  setupPuzzle(pieces, { title: `Stage ${i + 1} · ${S.name}`, sub: `${pieces.length} pieces · ${STAGE_INFO[i].tier}${best}`, tutorial: i === 0, rng: Engine.rngFrom('stage' + i + ':' + Math.random()) });
+  try { if (location.hash) history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+  $('#tierline').textContent = STAGE_INFO[i].note;
+  L.sil.innerHTML = '';
+  renderStages();
+  say(i === 0 ? 'welcome' : 'start');
+}
+
+function loadCode(code, daily) {
+  const m = /^([ENHD])-([A-Z0-9]{5,8})$/.exec(String(code).trim().toUpperCase());
+  if (!m) { setMsg('That code doesn’t look right. Example: N-7KQ2X', 'bad'); return false; }
+  const d = DIFFS[m[1]], gen = Engine.generate(m[2], d.level, d.over);
+  if (!gen) { setMsg('Could not build that puzzle. Try another code.', 'bad'); return false; }
+  setMode('random');
+  G.code = m[1] + '-' + m[2]; G.daily = !!daily;
+  const rng = Engine.rngFrom('colors:' + G.code);
+  const order = [0, 1, 2, 3, 4, 5].sort(() => rng() - .5);
+  setupPuzzle(gen.pieces, { title: daily ? 'Today’s puzzle' : `Random · ${d.name}`, sub: `${gen.pieces.length} pieces · code ${G.code}`, colorOrder: order, rng: Engine.rngFrom('scatter:' + G.code) });
+  $('#codeout').textContent = G.code;
+  $('#diff').value = m[1];
+  try { history.replaceState(null, '', '#' + G.code); } catch (e) {}
+  say('start');
+  return true;
+}
+function newRandom() { loadCode($('#diff').value + '-' + randCode()); }
+function dailyCode() {
+  const t = new Date(), s = `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, '0')}${String(t.getDate()).padStart(2, '0')}`;
+  const r = Engine.rngFrom('daily' + s);
+  return 'N-' + Array.from({ length: 5 }, () => CODE_CH[Math.floor(r() * CODE_CH.length)]).join('');
+}
+
+// exile survival
+function exBest() { $('#exbest').textContent = save.exileBest ? `record: ${save.exileBest} round${save.exileBest > 1 ? 's' : ''}` : 'no record yet'; }
+function startExile() {
+  setMode('exile');
+  G.exile = { cleared: 0, live: true };
+  $('#exstart').hidden = true; $('#exquit').hidden = false;
+  say('exile');
+  exileRound();
+}
+function exileRound() {
+  const ex = G.exile; if (!ex) return;
+  ex.live = true;
+  const [level, over] = EXILE_LADDER[Math.min(ex.cleared, EXILE_LADDER.length - 1)];
+  let gen = null;
+  while (!gen) gen = Engine.generate(randCode(), level, over);
+  const order = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - .5);
+  const angles = level === 'easy' || over.irregular === false ? 'regular angles' : 'irregular angles';
+  setupPuzzle(gen.pieces, { title: `Exile · Round ${ex.cleared + 1}`, sub: `${gen.pieces.length} pieces · ${angles}`, colorOrder: order, limit: 180 });
+  L.sil.innerHTML = '';
+  if (ex.cleared) say('round');
+}
+function exileOut() {
+  if (!G.running) return;
+  G.running = false;
+  const ex = G.exile; if (ex) ex.live = false;
+  $('#clock').textContent = '0:00';
+  Snd.out(); say('out');
+  select(-1); refreshTools();
+  $('#buzz').disabled = true;
+  const st = $('#stamp'); st.textContent = 'ELIMINATED'; st.className = 'stamp red'; void st.offsetWidth; st.className = 'stamp red on';
+  setMsg('Time is up.', 'bad');
+  const n = ex ? ex.cleared : 0;
+  const r = $('#result');
+  r.innerHTML = `<h3>EXILED</h3><p>You survived <b>${n}</b> round${n === 1 ? '' : 's'}.${n && n >= save.exileBest ? ' That’s your record.' : save.exileBest ? ` Record: ${save.exileBest}.` : ''}</p>
+    <div class="row"><button class="btn pri next" data-act="exagain">Try again</button></div>`;
+  r.className = 'result on lose';
+  $('#exstart').hidden = false; $('#exquit').hidden = true;
+}
+
+// ---------- example picture for the rules card ----------
+function drawExample(host) {
+  const S = STAGES[1];
+  const pieces = Engine.fromLoops(S.p.map(str => [str.split(' ').map(q => q.split(',').map(Number))]));
+  const cols = [COLORS[0], COLORS[1], COLORS[2]];
+  const u = 26;
+  const mk = (place, axis) => {
+    const s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 260 190');
+    pieces.forEach((p, i) => {
+      const [r, x, y] = place(p, i);
+      const g = el('g', { transform: `translate(${x * u} ${y * u}) rotate(${r * 90})` }, s);
+      el('path', { d: loopsPath(p.loops, u / D60), fill: cols[i].f, stroke: cols[i].s, 'stroke-width': 1.5, 'stroke-linejoin': 'round' }, g);
+    });
+    if (axis) el('line', { x1: axis * u, x2: axis * u, y1: 8, y2: 182, stroke: '#4c2f6b', 'stroke-width': 2, 'stroke-dasharray': '5 5' }, s);
+    return s;
+  };
+  const scattered = [[1, 2.2, 2.6], [3, 7.2, 2.4], [2, 4.6, 5.2]];
+  host.appendChild(mk((p, i) => scattered[i]));
+  const ar = document.createElementNS(NS, 'svg'); ar.setAttribute('viewBox', '0 0 46 30'); ar.setAttribute('class', 'arrow');
+  el('path', { d: 'M2 11h26V3l16 12-16 12v-8H2z', fill: '#4c2f6b' }, ar);
+  host.appendChild(ar);
+  host.appendChild(mk(p => [0, p.home[0] + 2.5, p.home[1] + 1.4], 2.5 + 3));
+}
+
+// ---------- wiring ----------
+$('#buzz').addEventListener('click', buzz);
+$('#rotl').addEventListener('click', () => turn(G.sel, -1));
+$('#rotr').addEventListener('click', () => turn(G.sel, 1));
+$('#undo').addEventListener('click', undo);
+$('#reset').addEventListener('click', resetPieces);
+$('#hint').addEventListener('click', hint);
+$('#lens').addEventListener('click', toggleLens);
+$('#tab-stage').addEventListener('click', () => { if (G.mode !== 'stage') loadStage(G.stage); });
+$('#tab-random').addEventListener('click', () => { if (G.mode !== 'random') { setMode('random'); newRandom(); } });
+$('#tab-exile').addEventListener('click', () => {
+  if (G.mode === 'exile') return;
+  setMode('exile'); G.running = false; refreshTools();
+  $('#exstart').hidden = false; $('#exquit').hidden = true;
+  $('#title').textContent = 'Exile Match'; $('#sub').textContent = '3 minutes per round';
+  $('#clock').textContent = '3:00'; $('#clocksub').textContent = 'per round';
+  $('#result').className = 'result'; $('#buzz').disabled = true; setMsg('Press “Enter the Exile Match” to begin.');
+  say('exile');
+});
+$('#newrand').addEventListener('click', newRandom);
+$('#daily').addEventListener('click', () => loadCode(dailyCode(), true));
+$('#copycode').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(G.code); $('#copycode').textContent = 'Copied'; }
+  catch (e) { $('#copycode').textContent = 'Select it'; }
+  setTimeout(() => { $('#copycode').textContent = 'Copy'; }, 1400);
+});
+$('#loadcode').addEventListener('click', () => loadCode($('#codein').value));
+$('#codein').addEventListener('keydown', e => { if (e.key === 'Enter') loadCode($('#codein').value); });
+$('#exstart').addEventListener('click', startExile);
+$('#exquit').addEventListener('click', () => { if (G.running) exileOut(); });
+const muteBtn = $('#mutebtn');
+const showMute = () => { muteBtn.textContent = save.mute ? '🔇' : '🔊'; muteBtn.setAttribute('aria-pressed', save.mute); muteBtn.title = save.mute ? 'Sound off' : 'Sound on'; };
+muteBtn.addEventListener('click', () => { save.mute = !save.mute; persist(); showMute(); });
+const dlg = $('#howto');
+$('#howbtn').addEventListener('click', () => { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } });
+$('#howclose').addEventListener('click', () => { dlg.close(); save.seen = true; persist(); });
+dlg.addEventListener('close', () => { save.seen = true; persist(); });
+
+// ---------- start ----------
+showMute(); exBest();
+drawExample($('#example')); drawExample($('#example2'));
+const hashCode = (location.hash || '').slice(1);
+if (!(hashCode && loadCode(decodeURIComponent(hashCode)))) {
+  const firstUnsolved = STAGES.findIndex((s, i) => !save.stars[i]);
+  loadStage(firstUnsolved < 0 ? 0 : firstUnsolved);
+}
+if (!save.seen) { try { dlg.showModal(); } catch (e) {} }
+window.addEventListener('hashchange', () => { const h = decodeURIComponent((location.hash || '').slice(1)); if (h && h !== G.code) loadCode(h); });
+</script>
+</body>
+</html>
